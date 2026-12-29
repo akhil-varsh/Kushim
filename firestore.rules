@@ -1,0 +1,212 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 1 / Global Safety Net: Default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Global Hardened Primitives
+    // -------------------------------------------------------------------------
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // -------------------------------------------------------------------------
+    // Entity Validation Blueprints (Synchronized with firebase-blueprint.json)
+    // -------------------------------------------------------------------------
+    function isValidUserProfile(data, uid) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'role', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'role', 'firmName', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid == request.auth.uid && data.uid == uid && isValidId(data.uid)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 180
+        && data.role is string && data.role in ['analyst', 'auditor']
+        && (!('firmName' in data) || (data.firmName is string && data.firmName.size() <= 140))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAuditRun(data, runId) {
+      return data.keys().hasAll([
+          'auditRunId', 'ownerUid', 'ownerEmail', 'tickerSymbol', 'companyName',
+          'quarter', 'quarterType', 'scope', 'revenueCr', 'reportedOperatingProfitCr',
+          'reportedMarginPct', 'documentedAdjustmentCr', 'verifiedAdjustedProfitCr',
+          'verifiedAdjustedMarginPct', 'bridgeStatus', 'gate2PassCount', 'gate2FailCount',
+          'nseLtpInr', 'nseStatus', 'sha256ArtifactHash', 'extractionModel', 'reasoningModel',
+          'totalMs', 'auditMemoPreview', 'wormLocked', 'preparerName', 'reviewerName',
+          'udin', 'lockedAt', 'lockExpiresAt', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'auditRunId', 'ownerUid', 'ownerEmail', 'tickerSymbol', 'companyName',
+          'quarter', 'quarterType', 'scope', 'revenueCr', 'reportedOperatingProfitCr',
+          'reportedMarginPct', 'documentedAdjustmentCr', 'verifiedAdjustedProfitCr',
+          'verifiedAdjustedMarginPct', 'bridgeStatus', 'gate2PassCount', 'gate2FailCount',
+          'nseLtpInr', 'nseStatus', 'sha256ArtifactHash', 'extractionModel', 'reasoningModel',
+          'totalMs', 'auditMemoPreview', 'wormLocked', 'preparerName', 'reviewerName',
+          'udin', 'lockedAt', 'lockExpiresAt', 'createdAt', 'updatedAt'
+        ])
+        && data.auditRunId is string && data.auditRunId == runId && data.auditRunId.size() >= 4 && isValidId(data.auditRunId)
+        && data.ownerUid is string && data.ownerUid == request.auth.uid && isValidId(data.ownerUid)
+        && data.ownerEmail is string && data.ownerEmail.size() >= 3 && data.ownerEmail.size() <= 180
+        && data.tickerSymbol is string && data.tickerSymbol.size() >= 1 && data.tickerSymbol.size() <= 24 && data.tickerSymbol.matches('^[A-Z0-9&\\-]+$')
+        && data.companyName is string && data.companyName.size() >= 1 && data.companyName.size() <= 160
+        && data.quarter is string && data.quarter.size() >= 2 && data.quarter.size() <= 32
+        && data.quarterType is string && data.quarterType in ['Q1', 'Q2', 'Q3', 'Q4_FY']
+        && data.scope is string && data.scope in ['CONSOLIDATED', 'STANDALONE']
+        && data.revenueCr is string && data.revenueCr.size() <= 32
+        && data.reportedOperatingProfitCr is string && data.reportedOperatingProfitCr.size() <= 32
+        && data.reportedMarginPct is string && data.reportedMarginPct.size() <= 24
+        && data.documentedAdjustmentCr is string && data.documentedAdjustmentCr.size() <= 32
+        && data.verifiedAdjustedProfitCr is string && data.verifiedAdjustedProfitCr.size() <= 32
+        && data.verifiedAdjustedMarginPct is string && data.verifiedAdjustedMarginPct.size() <= 24
+        && data.bridgeStatus is string && data.bridgeStatus in ['PASS', 'FLAG_VARIANCE', 'NEEDS_REVIEW']
+        && data.gate2PassCount is int && data.gate2PassCount >= 0 && data.gate2PassCount <= 50
+        && data.gate2FailCount is int && data.gate2FailCount >= 0 && data.gate2FailCount <= 50
+        && data.nseLtpInr is string && data.nseLtpInr.size() <= 32
+        && data.nseStatus is string && data.nseStatus in ['LIVE', 'PARTIAL', 'ERROR']
+        && data.sha256ArtifactHash is string && data.sha256ArtifactHash.size() == 64 && data.sha256ArtifactHash.matches('^[a-f0-9]{64}$')
+        && data.extractionModel is string && data.extractionModel.size() <= 64
+        && data.reasoningModel is string && data.reasoningModel.size() <= 64
+        && data.totalMs is int && data.totalMs >= 0 && data.totalMs <= 3600000
+        && data.auditMemoPreview is string && data.auditMemoPreview.size() <= 8000
+        && data.wormLocked is bool
+        && data.preparerName is string && data.preparerName.size() <= 120
+        && data.reviewerName is string && data.reviewerName.size() <= 120
+        && data.udin is string && data.udin.size() <= 32
+        && data.lockedAt is string && data.lockedAt.size() <= 40
+        && data.lockExpiresAt is string && data.lockExpiresAt.size() <= 40
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSignOffEvent(data, runId) {
+      return data.keys().hasAll([
+          'auditRunId', 'eventType', 'actorUid', 'actorName',
+          'actorEmail', 'udin', 'justificationNote', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'auditRunId', 'eventType', 'actorUid', 'actorName',
+          'actorEmail', 'udin', 'justificationNote', 'createdAt'
+        ])
+        && data.auditRunId is string && data.auditRunId == runId && isValidId(data.auditRunId)
+        && data.eventType is string && data.eventType in ['INITIAL_SEAL', 'CONTEMPORANEOUS_JUSTIFICATION']
+        && data.actorUid is string && data.actorUid == request.auth.uid && isValidId(data.actorUid)
+        && data.actorName is string && data.actorName.size() >= 1 && data.actorName.size() <= 120
+        && data.actorEmail is string && data.actorEmail.size() >= 3 && data.actorEmail.size() <= 180
+        && data.udin is string && data.udin.size() >= 6 && data.udin.size() <= 32
+        && data.justificationNote is string && data.justificationNote.size() >= 5 && data.justificationNote.size() <= 2000
+        && data.createdAt is timestamp;
+    }
+
+    // -------------------------------------------------------------------------
+    // Collection 1: /users/{uid} (Strict PII Isolation)
+    // -------------------------------------------------------------------------
+    match /users/{uid} {
+      allow get: if isSignedIn() && isValidId(uid) && request.auth.uid == uid;
+      allow list: if false;
+      allow create: if isVerifiedUser()
+        && isValidId(uid)
+        && request.auth.uid == uid
+        && isValidUserProfile(incoming(), uid)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(uid)
+        && request.auth.uid == uid
+        && isValidUserProfile(incoming(), uid)
+        && incoming().uid == existing().uid
+        && incoming().role == existing().role
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'firmName', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Collection 2: /auditRuns/{runId} (SA 230 60-Day Terminal WORM Lock)
+    // -------------------------------------------------------------------------
+    match /auditRuns/{runId} {
+      allow get: if isSignedIn()
+        && isValidId(runId)
+        && existing().ownerUid == request.auth.uid;
+
+      allow list: if isSignedIn()
+        && existing().ownerUid == request.auth.uid;
+
+      allow create: if isVerifiedUser()
+        && isValidId(runId)
+        && isValidAuditRun(incoming(), runId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      // Terminal State Lock: Once wormLocked == true, NO updates are permitted.
+      allow update: if isVerifiedUser()
+        && isValidId(runId)
+        && isValidAuditRun(incoming(), runId)
+        && existing().ownerUid == request.auth.uid
+        && existing().wormLocked == false
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().auditRunId == existing().auditRunId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'wormLocked', 'preparerName', 'reviewerName', 'udin',
+          'lockedAt', 'lockExpiresAt', 'updatedAt'
+        ]);
+
+      // SA 230 WORM Preservation: Locked audit files can never be deleted.
+      allow delete: if isVerifiedUser()
+        && isValidId(runId)
+        && existing().ownerUid == request.auth.uid
+        && existing().wormLocked == false;
+
+      // -----------------------------------------------------------------------
+      // Subcollection: /auditRuns/{runId}/signOffEvents/{eventId}
+      // Master Gate + Strictly Append-Only Contemporaneous Trail
+      // -----------------------------------------------------------------------
+      match /signOffEvents/{eventId} {
+        allow get: if isSignedIn()
+          && isValidId(runId)
+          && isValidId(eventId)
+          && get(/databases/$(database)/documents/auditRuns/$(runId)).data.ownerUid == request.auth.uid;
+
+        allow list: if isSignedIn()
+          && isValidId(runId)
+          && get(/databases/$(database)/documents/auditRuns/$(runId)).data.ownerUid == request.auth.uid;
+
+        allow create: if isVerifiedUser()
+          && isValidId(runId)
+          && isValidId(eventId)
+          && isValidSignOffEvent(incoming(), runId)
+          && incoming().createdAt == request.time
+          && (
+            (exists(/databases/$(database)/documents/auditRuns/$(runId))
+              && get(/databases/$(database)/documents/auditRuns/$(runId)).data.ownerUid == request.auth.uid)
+            || (existsAfter(/databases/$(database)/documents/auditRuns/$(runId))
+              && getAfter(/databases/$(database)/documents/auditRuns/$(runId)).data.ownerUid == request.auth.uid)
+          );
+
+        allow update, delete: if false;
+      }
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Kushim — Dual-Gate Financial Verification & Filing MCP Server",
+  "description": "Deterministic financial reconciliation, SEBI/Ind AS/MCA statutory compliance validation, live NSE market telemetry, live-formula Excel export, SA 230 WORM archival, and Streamable HTTP MCP server.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

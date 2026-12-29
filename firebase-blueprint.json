@@ -1,0 +1,290 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated reviewer or auditor profile for optional SA 230 cloud archival.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 180
+        },
+        "role": {
+          "type": "string",
+          "enum": ["analyst", "auditor", "admin"]
+        },
+        "firmName": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "email", "role", "createdAt", "updatedAt"]
+    },
+    "AuditRunDocument": {
+      "title": "AuditRunDocument",
+      "description": "Archived Dual-Gate financial audit ledger record with SA 230 60-day WORM lock enforcement.",
+      "type": "object",
+      "properties": {
+        "auditRunId": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerEmail": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 180
+        },
+        "tickerSymbol": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 24,
+          "pattern": "^[A-Z0-9&\\-]+$"
+        },
+        "companyName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "quarter": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 32
+        },
+        "quarterType": {
+          "type": "string",
+          "enum": ["Q1", "Q2", "Q3", "Q4_FY"]
+        },
+        "scope": {
+          "type": "string",
+          "enum": ["CONSOLIDATED", "STANDALONE"]
+        },
+        "revenueCr": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "reportedOperatingProfitCr": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "reportedMarginPct": {
+          "type": "string",
+          "maxLength": 24
+        },
+        "documentedAdjustmentCr": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "verifiedAdjustedProfitCr": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "verifiedAdjustedMarginPct": {
+          "type": "string",
+          "maxLength": 24
+        },
+        "bridgeStatus": {
+          "type": "string",
+          "enum": ["PASS", "FLAG_VARIANCE", "NEEDS_REVIEW"]
+        },
+        "gate2PassCount": {
+          "type": "integer"
+        },
+        "gate2FailCount": {
+          "type": "integer"
+        },
+        "nseLtpInr": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "nseStatus": {
+          "type": "string",
+          "enum": ["LIVE", "PARTIAL", "ERROR"]
+        },
+        "sha256ArtifactHash": {
+          "type": "string",
+          "minLength": 64,
+          "maxLength": 64,
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "extractionModel": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "reasoningModel": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "totalMs": {
+          "type": "integer"
+        },
+        "auditMemoPreview": {
+          "type": "string",
+          "maxLength": 8000
+        },
+        "wormLocked": {
+          "type": "boolean"
+        },
+        "preparerName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "reviewerName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "udin": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "lockedAt": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "lockExpiresAt": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "auditRunId",
+        "ownerUid",
+        "ownerEmail",
+        "tickerSymbol",
+        "companyName",
+        "quarter",
+        "quarterType",
+        "scope",
+        "revenueCr",
+        "reportedOperatingProfitCr",
+        "reportedMarginPct",
+        "documentedAdjustmentCr",
+        "verifiedAdjustedProfitCr",
+        "verifiedAdjustedMarginPct",
+        "bridgeStatus",
+        "gate2PassCount",
+        "gate2FailCount",
+        "nseLtpInr",
+        "nseStatus",
+        "sha256ArtifactHash",
+        "extractionModel",
+        "reasoningModel",
+        "totalMs",
+        "auditMemoPreview",
+        "wormLocked",
+        "preparerName",
+        "reviewerName",
+        "udin",
+        "lockedAt",
+        "lockExpiresAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SA230SignOffEventDocument": {
+      "title": "SA230SignOffEventDocument",
+      "description": "Append-only immutable SA 230 sign-off seal and post-signing contemporaneous justification log.",
+      "type": "object",
+      "properties": {
+        "auditRunId": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "eventType": {
+          "type": "string",
+          "enum": ["INITIAL_SEAL", "CONTEMPORANEOUS_JUSTIFICATION"]
+        },
+        "actorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "actorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "actorEmail": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 180
+        },
+        "udin": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 32
+        },
+        "justificationNote": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 2000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "auditRunId",
+        "eventType",
+        "actorUid",
+        "actorName",
+        "actorEmail",
+        "udin",
+        "justificationNote",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{uid}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private authenticated reviewer profile isolated strictly to owner."
+    },
+    "/auditRuns/{runId}": {
+      "schema": { "$ref": "#/entities/AuditRunDocument" },
+      "description": "Archived Dual-Gate audit runs with immutable WORM protection once wormLocked == true."
+    },
+    "/auditRuns/{runId}/signOffEvents/{eventId}": {
+      "schema": { "$ref": "#/entities/SA230SignOffEventDocument" },
+      "description": "Append-only SA 230 sign-off seal and contemporaneous justification trail."
+    }
+  }
+}
