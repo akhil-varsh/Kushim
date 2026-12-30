@@ -8,8 +8,8 @@ import type {
   VerificationCheck,
 } from '../src/types/kushim.ts';
 
-export const EXTRACTION_MODEL = 'gemini-4-hydrogen';
-export const REASONING_MODEL = 'gemini-4-carbon';
+export const EXTRACTION_MODEL = process.env.GEMINI_EXTRACTION_MODEL || 'gemini-2.5-flash';
+export const REASONING_MODEL = process.env.GEMINI_SYNTHESIS_MODEL || 'gemini-2.5-flash';
 
 let sharedClient: GoogleGenAI | null = null;
 
