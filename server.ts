@@ -43,8 +43,9 @@ const upload = multer({
   },
 });
 
-async function startServer() {
-  const app = express();
+const app = express();
+
+function registerRoutes() {
   app.set('trust proxy', 1);
   app.use(express.json({ limit: '15mb' }));
   app.use(express.urlencoded({ extended: true, limit: '15mb' }));
@@ -293,30 +294,36 @@ async function startServer() {
     upsertActiveRun(run);
     res.json(run);
   });
+}
 
-  // ---------------------------------------------------------------------------
-  // VITE DEV MIDDLEWARE OR PRODUCTION STATIC ASSETS
-  // ---------------------------------------------------------------------------
-  if (!IS_PROD) {
-    const vite = await createViteServer({
-      server: { middlewareMode: true },
-      appType: 'spa',
-    });
-    app.use(vite.middlewares);
-  } else {
-    const distDir = path.resolve(__dirname, 'dist');
-    app.use(express.static(distDir));
-    app.get('*', (_req, res) => {
-      res.sendFile(path.join(distDir, 'index.html'));
-    });
-  }
+registerRoutes();
 
-  app.listen(PORT, '0.0.0.0', () => {
-    console.log(`Kushim Dual-Gate Financial Verification & MCP Server listening on port ${PORT}`);
+// ---------------------------------------------------------------------------
+// VITE DEV MIDDLEWARE OR PRODUCTION STATIC ASSETS
+// ---------------------------------------------------------------------------
+if (!process.env.VERCEL) {
+  void (async () => {
+    if (!IS_PROD) {
+      const vite = await createViteServer({
+        server: { middlewareMode: true },
+        appType: 'spa',
+      });
+      app.use(vite.middlewares);
+    } else {
+      const distDir = path.resolve(__dirname, 'dist');
+      app.use(express.static(distDir));
+      app.get('*', (_req, res) => {
+        res.sendFile(path.join(distDir, 'index.html'));
+      });
+    }
+
+    app.listen(PORT, '0.0.0.0', () => {
+      console.log(`Kushim Dual-Gate Financial Verification & MCP Server listening on port ${PORT}`);
+    });
+  })().catch((err) => {
+    console.error('Fatal server startup error:', err);
+    process.exit(1);
   });
 }
 
-startServer().catch((err) => {
-  console.error('Fatal server startup error:', err);
-  process.exit(1);
-});
+export default app;
